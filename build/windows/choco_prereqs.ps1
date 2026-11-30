@@ -29,6 +29,12 @@ Write-Host "Running Chocolatey install script..."
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 ### 1. Install Chocolatey
+# Add Chocolatey to the session path so an existing install is detected even if it isn't on the path yet
+$chocoBin = "C:\ProgramData\chocolatey\bin"
+if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $chocoBin) {
+    $env:Path = $env:Path.TrimEnd(';') + ";$chocoBin"
+}
+
 try {
     choco -v
     Write-Host "Chocolatey already installed, passing..."
@@ -40,14 +46,10 @@ try {
 }
 
 # Add Chocolatey to system path just in case
-$chocoBin = "C:\ProgramData\chocolatey\bin"
 $machinePath = [Environment]::GetEnvironmentVariable("Path", "Machine")
 $machinePathEntries = $machinePath -split ';' | ForEach-Object { $_.TrimEnd('\') }
 if ($machinePathEntries -notcontains $chocoBin) {
     [Environment]::SetEnvironmentVariable("Path", $machinePath.TrimEnd(';') + ";$chocoBin", "Machine")
-}
-if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $chocoBin) {
-    $env:Path = $env:Path.TrimEnd(';') + ";$chocoBin"
 }
 
 ### 2. Install Git, Perl and Visual Studio Build Tools
