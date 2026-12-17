@@ -438,23 +438,6 @@ Section # "Create Config.ini"
     File /oname=$INSTDIR\etc\ncpa.cfg.d\example.cfg .\NCPA\etc\ncpa.cfg.d\example.cfg
     File /oname=$INSTDIR\etc\ncpa.cfg.d\README.txt .\NCPA\etc\ncpa.cfg.d\README.txt
 
-    ; ------------------
-    ; Config Permissions
-    ; ------------------
-
-    ; ncpa.cfg holds the API token, so restrict etc\ to SYSTEM and Administrators
-    ; instead of inheriting read access for Users from Program Files. Well-known
-    ; SIDs are used so this works on non-English Windows.
-    nsExec::Exec 'icacls "$INSTDIR\etc" /setowner *S-1-5-32-544 /T /C /Q'
-    Pop $0
-    nsExec::Exec 'icacls "$INSTDIR\etc" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /Q'
-    Pop $0
-    ${If} $0 != 0
-        DetailPrint "Warning: failed to restrict permissions on $INSTDIR\etc (icacls exit code $0)"
-    ${EndIf}
-    nsExec::Exec 'icacls "$INSTDIR\etc\*" /reset /T /C /Q'
-    Pop $0
-
     ; --------------
     ; INI File Setup
     ; --------------
@@ -470,6 +453,29 @@ Section # "Create Config.ini"
     FileClose $8
 
     SkipListenerIniFile:
+
+    ; -----------------------------
+    ; Install Directory Permissions
+    ; -----------------------------
+
+    ; Nothing in the install directory needs to be accessible to unprivileged
+    ; users, and etc\ and var\ hold the API token and the TLS private key, so
+    ; restrict it to SYSTEM and Administrators instead of inheriting read access
+    ; for Users from Program Files. Well-known SIDs are used so this works on
+    ; non-English Windows.
+    nsExec::Exec 'icacls "$INSTDIR" /setowner *S-1-5-32-544 /T /C /Q'
+    Pop $0
+    nsExec::Exec 'icacls "$INSTDIR" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /Q'
+    Pop $0
+    ${If} $0 != 0
+        DetailPrint "Warning: failed to restrict permissions on $INSTDIR (icacls exit code $0)"
+    ${EndIf}
+    nsExec::Exec 'icacls "$INSTDIR\*" /reset /T /C /Q'
+    Pop $0
+    ; The Event Log service (LOCAL SERVICE) and Event Viewer load this as NCPA's
+    ; event message file.
+    nsExec::Exec 'icacls "$INSTDIR\lib\servicemanager.pyd" /grant *S-1-5-19:RX *S-1-5-32-545:RX /Q'
+    Pop $0
 
 SectionEnd
 
